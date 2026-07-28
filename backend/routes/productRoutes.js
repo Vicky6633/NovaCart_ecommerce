@@ -3,7 +3,8 @@ const { getProducts, getProductById, createProduct, updateProduct, deleteProduct
 const { protect } = require('../middleware/authMiddleware');
 const { admin } = require('../middleware/adminMiddleware');
 const multer = require('multer');
-const upload = multer({ dest: 'uploads/' });
+const storage = multer.memoryStorage(); // Keeps the file in RAM buffer
+const upload = multer({ storage: storage });
 
 const router = express.Router();
 
