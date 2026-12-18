@@ -1,13 +1,47 @@
 import { createSlice } from '@reduxjs/toolkit';
 
+const getCartStorageKey = (userId) => (userId ? `cartItems_${userId}` : 'cartItems_guest');
+
+const getStoredUserId = () => {
+  try {
+    const userInfo = localStorage.getItem('userInfo');
+    if (!userInfo) return null;
+    const parsed = JSON.parse(userInfo);
+    return parsed?._id || null;
+  } catch {
+    return null;
+  }
+};
+
+const loadCartFromStorage = (userId) => {
+  try {
+    const raw = localStorage.getItem(getCartStorageKey(userId));
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+};
+
+const saveCartToStorage = (userId, cartItems) => {
+  localStorage.setItem(getCartStorageKey(userId), JSON.stringify(cartItems));
+};
+
+const initialUserId = getStoredUserId();
+
 const initialState = {
-  cartItems: localStorage.getItem('cartItems') ? JSON.parse(localStorage.getItem('cartItems')) : [],
+  userId: initialUserId,
+  cartItems: loadCartFromStorage(initialUserId),
 };
 
 const cartSlice = createSlice({
   name: 'cart',
   initialState,
   reducers: {
+    setCartUser: (state, action) => {
+      const nextUserId = action.payload || null;
+      state.userId = nextUserId;
+      state.cartItems = loadCartFromStorage(nextUserId);
+    },
     addToCart: (state, action) => {
       const item = action.payload;
       const existItem = state.cartItems.find((x) => x.productId === item.productId);
@@ -18,18 +52,18 @@ const cartSlice = createSlice({
       } else {
         state.cartItems.push(item);
       }
-      localStorage.setItem('cartItems', JSON.stringify(state.cartItems));
+      saveCartToStorage(state.userId, state.cartItems);
     },
     removeFromCart: (state, action) => {
       state.cartItems = state.cartItems.filter((x) => x.productId !== action.payload);
-      localStorage.setItem('cartItems', JSON.stringify(state.cartItems));
+      saveCartToStorage(state.userId, state.cartItems);
     },
     clearCart: (state) => {
       state.cartItems = [];
-      localStorage.removeItem('cartItems');
+      localStorage.removeItem(getCartStorageKey(state.userId));
     }
   },
 });
 
-export const { addToCart, removeFromCart, clearCart } = cartSlice.actions;
+export const { setCartUser, addToCart, removeFromCart, clearCart } = cartSlice.actions;
 export default cartSlice.reducer;
